@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Creator Leaderboard</title>
+  <style>
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ddd; padding: 8px; }
+    th { background-color: #f2f2f2; }
+    img { width: 40px; height: 40px; border-radius: 50%; }
+  </style>
+</head>
+<body>
+
+  <h1>My Creator Leaderboard</h1>
+
+  <button id="refresh">Refresh Leaderboard</button>
+  <button id="clear">Clear Leaderboard</button>
+
+  <div id="message"></div>
+
+  <table id="leaderboard">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Name</th>
+        <th>Profile Pic</th>
+        <th>Wagered</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    const apiBase = "https://winovo.io/api/creator";
+    const authKey = "d0f6a2c9b1e7d4f3a8c5e2b9d7a4c1";
+
+    async function fetchLeaderboard() {
+      try {
+        const res = await fetch(apiBase + "/users", {
+          method: "GET",
+          headers: {
+            "d0f6a2c9b1e7d4f3a8c5e2b9d7a4c1":
+          }
+        });
+        const json = await res.json();
+        if (json.status !== "ok") {
+          throw new Error("API status not OK: " + JSON.stringify(json));
+        }
+        renderLeaderboard(json.data);
+      } catch (err) {
+        console.error("Error fetching leaderboard:", err);
+        document.getElementById("message").textContent = "Error loading leaderboard";
+      }
+    }
+
+    function renderLeaderboard(data) {
+      const tbody = document.querySelector("#leaderboard tbody");
+      tbody.innerHTML = "";  // clear old rows
+
+      data.forEach((item, index) => {
+        const tr = document.createElement("tr");
+
+        // Rank number
+        let tdRank = document.createElement("td");
+        tdRank.textContent = index + 1;
+        tr.appendChild(tdRank);
+
+        // Name
+        let tdName = document.createElement("td");
+        tdName.textContent = item.name;
+        tr.appendChild(tdName);
+
+        // Pic
+        let tdPic = document.createElement("td");
+        let img = document.createElement("img");
+        img.src = item.pic;
+        tdPic.appendChild(img);
+        tr.appendChild(tdPic);
+
+        // Wagered
+        let tdWager = document.createElement("td");
+        tdWager.textContent = item.wagered;
+        tr.appendChild(tdWager);
+
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById("message").textContent = "";
+    }
+
+    async function clearLeaderboard() {
+      try {
+        const res = await fetch(apiBase + "/clear", {
+          method: "POST",
+          headers: {
+            "d0f6a2c9b1e7d4f3a8c5e2b9d7a4c1":
+          }
+        });
+        const json = await res.json();
+        if (json.status === "ok" && json.reset) {
+          document.getElementById("message").textContent = "Leaderboard cleared!";
+          fetchLeaderboard();  // refresh after clearing
+        } else {
+          throw new Error("Clear failed: " + JSON.stringify(json));
+        }
+      } catch (err) {
+        console.error("Error clearing leaderboard:", err);
+        document.getElementById("message").textContent = "Error clearing leaderboard";
+      }
+    }
+
+    // Set up button listeners
+    document.getElementById("refresh").addEventListener("click", fetchLeaderboard);
+    document.getElementById("clear").addEventListener("click", clearLeaderboard);
+
+    // Load data on page load
+    fetchLeaderboard();
+  </script>
+
+</body>
+</html>
